@@ -1,13 +1,13 @@
 import os
 import socket
 from pathlib import Path
-
-from secure_transfer_utils import load_private_key, open_receiver_payload, recv_secure_packet
+from secure_transfer_utils import load_public_key, open_receiver_payload, recv_secure_packet
 
 HOST = os.getenv("RECEIVER_HOST", "0.0.0.0")
 DATA_PORT = int(os.getenv("DATA_PORT", os.getenv("PORT", "6000")))
-RECEIVER_PRIVATE_KEY = os.getenv("RECEIVER_PRIVATE_KEY", "keys/receiver_private.pem")
-TIMEOUT = float(os.getenv("SOCKET_TIMEOUT", "10"))
+# Nạp Public Key của Sender để bóc tách xác thực chữ ký (Theo sơ đồ của cô)
+SENDER_PUBLIC_KEY = os.getenv("SENDER_PUBLIC_KEY", "keys/receiver_public.pem")
+TIMEOUT = float(os.getenv("SOCKET_TIMEOUT", "60"))
 OUTPUT_FILE = os.getenv("OUTPUT_FILE", "")
 LOG_FILE = os.getenv("RECEIVER_LOG_FILE", "")
 
@@ -24,6 +24,7 @@ def receive_packet() -> bytes:
         with conn:
             conn.settimeout(TIMEOUT)
             print(f"[+] Đã nhận kết nối từ {addr[0]}:{addr[1]}")
+            # Hàm này bên file utils mới sẽ đọc đúng cấu trúc [len][DES][len][Cipher][Signature:256]
             return recv_secure_packet(conn)
 
 
@@ -32,25 +33,29 @@ def main() -> None:
     print(lines[0])
 
     packet = receive_packet()
-    receiver_private_key = load_private_key(RECEIVER_PRIVATE_KEY)
-    plaintext, integrity_ok = open_receiver_payload(packet, receiver_private_key)
+    
+    # Nạp public key của sender để giải mã xác thực chữ ký số
+    sender_public_key = load_public_key(SENDER_PUBLIC_KEY)
+    plaintext, integrity_ok = open_receiver_payload(packet, sender_public_key)
 
     message = plaintext.decode("utf-8", errors="replace")
+    
+    # SỬA ĐỔI LOG: Cập nhật lại các dòng trạng thái in ra màn hình cho khớp lý thuyết chữ ký số
     if integrity_ok:
-        lines.append("[+] Dữ liệu nguyên vẹn: SHA-256 khớp.")
+        lines.append("[+] Dữ liệu nguyên vẹn: Chữ ký số hợp lệ (Xác thực thành công bằng RSA Public Key của Sender).")
         print(lines[-1])
     else:
-        lines.append("[-] Dữ liệu bị thay đổi hoặc giả mạo: SHA-256 không khớp.")
+        lines.append("[-] CẢNH BÁO: Chữ ký số KHÔNG hợp lệ! Gói tin hoặc mã băm đã bị chỉnh sửa.")
         print(lines[-1])
 
     lines.extend([
-        "[+] Đã giải mã DES key bằng RSA private key của receiver.",
-        "[+] Đã giải mã bản tin bằng DES-CBC.",
-        f"[+] Bản tin gốc: {message}",
+        "[+] Đã xác thực nguồn gốc gói tin bằng RSA Public Key của Sender.",
+        "[+] Đã giải mã nội dung bản tin bằng thuật toán đối xứng DES-CBC.",
+        f"[+] Bản tin gốc nhận được: {message}",
     ])
-    print("[+] Đã giải mã DES key bằng RSA private key của receiver.")
-    print("[+] Đã giải mã bản tin bằng DES-CBC.")
-    print(f"[+] Bản tin gốc: {message}")
+    print("[+] Đã xác thực nguồn gốc gói tin bằng RSA Public Key của Sender.")
+    print("[+] Đã giải mã nội dung bản tin bằng thuật toán đối xứng DES-CBC.")
+    print(f"[+] Bản tin gốc nhận được: {message}")
 
     if OUTPUT_FILE:
         Path(OUTPUT_FILE).write_bytes(plaintext)
