@@ -1,12 +1,13 @@
 import os
 import socket
 from pathlib import Path
-
-from secure_transfer_utils import build_sender_payload, load_public_key, parse_secure_packet
+# ĐỒNG BỘ: Giữ nguyên hàm đã import
+from secure_transfer_utils import build_sender_payload, load_private_key, parse_secure_packet
 
 SERVER_IP = os.getenv("SERVER_IP", "127.0.0.1")
 DATA_PORT = int(os.getenv("DATA_PORT", os.getenv("PORT", "6000")))
-RECEIVER_PUBLIC_KEY = os.getenv("RECEIVER_PUBLIC_KEY", "keys/receiver_public.pem")
+# Sử dụng Private Key của chính Sender để ký bản băm theo sơ đồ của cô
+SENDER_PRIVATE_KEY = os.getenv("SENDER_PRIVATE_KEY", "keys/receiver_private.pem") 
 MESSAGE_ENV = os.getenv("MESSAGE")
 INPUT_FILE = os.getenv("INPUT_FILE", "")
 LOG_FILE = os.getenv("SENDER_LOG_FILE", "")
@@ -32,26 +33,34 @@ def send_packet(host: str, port: int, packet: bytes) -> None:
 
 def main() -> None:
     plaintext = get_plaintext()
-    receiver_public_key = load_public_key(RECEIVER_PUBLIC_KEY)
-    packet, des_key, ciphertext_with_iv, plaintext_hash = build_sender_payload(plaintext, receiver_public_key)
-    encrypted_des_key, _, _ = parse_secure_packet(packet)
+    
+    # Nạp private key của sender để chuẩn bị ký số
+    sender_private_key = load_private_key(SENDER_PRIVATE_KEY)
+    
+    # Truyền khóa private vào hàm build (thư viện mới sẽ dùng nó để ký bản băm + bảo vệ gói tin)
+    packet, des_key, ciphertext_with_iv, plaintext_hash = build_sender_payload(plaintext, sender_private_key)
+    
+    # SỬA Ở ĐÂY: Hàm parse mới trả về (des_key, ciphertext_with_iv, signature) 
+    # Ta hứng biến 'signature' thay cho 'encrypted_des_key' cũ để tránh lệch dữ liệu log
+    _, _, signature = parse_secure_packet(packet)
 
     send_packet(SERVER_IP, DATA_PORT, packet)
 
+    # SỬA ĐỔI LOG: Cập nhật lại các dòng log hiển thị cho đúng bản chất Chữ ký số RSA
     lines = [
         "[+] Đã tính SHA-256 của bản tin gốc.",
         "[+] Đã sinh DES key và IV ngẫu nhiên.",
         "[+] Đã mã hóa bản tin bằng DES-CBC.",
-        "[+] Đã mã hóa DES key bằng RSA public key của receiver.",
+        "[+] Đã ký số (Digital Signature) lên gói tin bằng RSA Private Key của Sender.",
         "[+] Đã gửi gói dữ liệu an toàn qua socket.",
         f"Server: {SERVER_IP}",
         f"Data port: {DATA_PORT}",
-        f"Receiver public key: {RECEIVER_PUBLIC_KEY}",
+        f"Sender Private Key dùng để ký: {SENDER_PRIVATE_KEY}",
         f"Plaintext length: {len(plaintext)} bytes",
         f"DES key length: {len(des_key)} bytes",
-        f"Encrypted DES key length: {len(encrypted_des_key)} bytes",
+        f"Signature length (RSA 2048): {len(signature)} bytes", # Đổi từ encrypted_des_key sang signature
         f"Ciphertext length including IV: {len(ciphertext_with_iv)} bytes",
-        f"SHA-256: {plaintext_hash.hex()}",
+        f"SHA-256 (Mã băm gốc): {plaintext_hash.hex()}",
     ]
 
     for line in lines:
