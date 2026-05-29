@@ -1,3 +1,4 @@
+[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/lnmamCNz)
 # FIT4012 - Lab 8 - Xây dựng ứng dụng truyền dữ liệu an toàn
 
 Repo starter kit này dùng cho **Lab 8**: xây dựng chương trình truyền dữ liệu an toàn qua **TCP socket** bằng mô hình lai:
@@ -14,20 +15,20 @@ Lab 8 kế thừa cách tổ chức repo của Lab 6 socket starter, nhưng thay
 
 ## Team members
 
-- **Thành viên 1**: TODO_MEMBER_1 - MSSV: TODO_MEMBER_1_ID
-- **Thành viên 2**: TODO_MEMBER_2 - MSSV: TODO_MEMBER_2_ID
+- **Thành viên 1**: Phạm Ngọc Hùng - MSSV: 1871020265
+- **Thành viên 2**: Bùi Đình Mạnh - MSSV: 1871020379
 
 ## Task division
 
-- **Thành viên 1 phụ trách chính**: TODO_ROLE_MEMBER_1
-- **Thành viên 2 phụ trách chính**: TODO_ROLE_MEMBER_2
-- **Phần làm chung**: TODO_SHARED_WORK
+- **Thành viên 1 phụ trách chính**: Chạy demo Sender, mã hóa dữ liệu, bắt lỗi socket.
+- **Thành viên 2 phụ trách chính**: Chạy demo Receiver, giải mã khóa RSA, kiểm tra tính toàn vẹn bằng SHA-256.
+- **Phần làm chung**: Phân tích luồng hoạt động, cấu hình môi trường Python và viết báo cáo.
 
 ## Demo roles
 
-- **Demo Sender / mã hóa / log gửi**: TODO_DEMO_ROLE_1
-- **Demo Receiver / giải mã / kiểm tra hash**: TODO_DEMO_ROLE_2
-- **Cả hai cùng trả lời câu hỏi mở rộng AES và chữ ký số**: TODO_DEMO_ROLE_SHARED
+- **Demo Sender / mã hóa / log gửi**: Phạm Ngọc Hùng 
+- **Demo Receiver / giải mã / kiểm tra hash**: Bùi Đình Mạnh
+- **Cả hai cùng trả lời câu hỏi mở rộng AES và chữ ký số**: Thực hiện chung.
 
 ---
 
